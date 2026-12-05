@@ -142,6 +142,15 @@ Configuration (environment variables in `docker-compose.yml`):
 - `WEB_PASSWORD`: enables HTTP Basic auth (any username). Without it, anyone on your LAN can change the settings.
   Basic auth over plain HTTP is not encrypted, so keep the UI on your LAN (or behind a VPN or HTTPS reverse proxy).
 - `WEB_PORT`: defaults to `8080`.
+- `WEB_BIND`: host address/port published by Docker, defaults to `8080`. Put it in a `.env` file next to
+  `docker-compose.yml`, e.g. `WEB_BIND=127.0.0.1:8081` to use another port and only allow a local reverse proxy.
+  The UI uses relative URLs, so it can be served under a sub-path:
+  ```nginx
+  location /charging/ {
+      proxy_pass http://127.0.0.1:8081/;
+      proxy_set_header Host $host;
+  }
+  ```
 - `DATA_DIR`: defaults to `data`. Mounted as a volume so history and settings survive container rebuilds.
 
 

@@ -177,7 +177,7 @@ function showSettingsError(error) {
 
 async function loadSettings() {
     try {
-        settings = await api('/api/settings');
+        settings = await api('api/settings');
         showSettingsError(null);
         renderSettings();
     } catch (e) {
@@ -189,7 +189,7 @@ async function saveSettings(change) {
     const controls = document.querySelectorAll('#mode-buttons button, #night-limit');
     controls.forEach((c) => { c.disabled = true; });
     try {
-        settings = await api('/api/settings', change);
+        settings = await api('api/settings', change);
         showSettingsError(null);
     } catch (e) {
         showSettingsError(e);
@@ -201,7 +201,7 @@ async function saveSettings(change) {
 
 async function loadStatus() {
     try {
-        renderStatus(await api('/api/status'));
+        renderStatus(await api('api/status'));
     } catch (e) {
         $('run-pill').textContent = 'Offline';
         $('run-pill').className = 'pill error';
@@ -228,7 +228,7 @@ document.addEventListener('DOMContentLoaded', () => {
     $('run-now').addEventListener('click', async () => {
         $('run-now').disabled = true;
         try {
-            await api('/api/run', {});
+            await api('api/run', {});
             setTimeout(loadStatus, 1000);
         } catch (e) {
             $('run-now').disabled = false;

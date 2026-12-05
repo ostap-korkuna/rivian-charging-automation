@@ -7,10 +7,11 @@ services:
       - TZ=America/Los_Angeles  # Use Pacific tz
       # Web UI on port 8080; set to false to run only the automation
       - WEB_UI_ENABLED=true
-      # Optional: protect the web UI with HTTP Basic auth (any username)
-      # - WEB_PASSWORD=change-me
+      # Optional: protect the web UI with HTTP Basic auth (any username); set WEB_PASSWORD in .env
+      - WEB_PASSWORD=${WEB_PASSWORD:-}
     ports:
-      - "8080:8080"
+      # Override in .env, e.g. WEB_BIND=127.0.0.1:8081 to expose only to a local reverse proxy
+      - "${WEB_BIND:-8080}:8080"
     volumes:
       # Web UI history and local settings survive container rebuilds
       - ./data:/usr/src/app/data
