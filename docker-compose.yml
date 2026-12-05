@@ -5,6 +5,15 @@ services:
     restart: unless-stopped
     environment:
       - TZ=America/Los_Angeles  # Use Pacific tz
+      # Web UI on port 8080; set to false to run only the automation
+      - WEB_UI_ENABLED=true
+      # Optional: protect the web UI with HTTP Basic auth (any username)
+      # - WEB_PASSWORD=change-me
+    ports:
+      - "8080:8080"
+    volumes:
+      # Web UI history and local settings survive container rebuilds
+      - ./data:/usr/src/app/data
       
 # Use system tz
 #    volumes:

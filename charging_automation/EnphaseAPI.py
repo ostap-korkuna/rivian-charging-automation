@@ -86,6 +86,7 @@ def get_secure_gateway_session(credentials):
 class EnphaseAPI:
     def __init__(self, credentials_file):
         self.credentials_file = credentials_file
+        self.last_live_stats = None
         self.gateway = self.enphase_gateway()
 
     def enphase_gateway(self):
@@ -152,6 +153,7 @@ class EnphaseAPI:
             # Sleep before the read to allow data to accumulate
             time.sleep(10)
             stats = self.read_live_stats()
+            self.last_live_stats = stats
             logger.info('Live Stats: {}'.format(stats))
             stats_2 = self.read_stats()
             logger.info('Prod Stats: {}'.format(stats_2))

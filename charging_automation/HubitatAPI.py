@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 class HubitatAPI:
     DEVICE_INFO_URL = '{}/apps/api/{}/devices/{}?access_token={}'
     SET_VARIABLE_URL = '{}/apps/api/{}/devices/{}/setVariable/{}?access_token={}'
+    COMMAND_URL = '{}/apps/api/{}/devices/{}/{}?access_token={}'
+    TIMEOUT = 15
 
     def __init__(self, config_file):
         with open(config_file) as f:
@@ -26,7 +28,7 @@ class HubitatAPI:
         url = self.DEVICE_INFO_URL.format(self.host, self.api_id, device_id, self.token)
 
         logger.info('Reading switch ({}) state from Hubitat'.format(device_id))
-        response = requests.get(url)
+        response = requests.get(url, timeout=self.TIMEOUT)
 
         if response.status_code != 200:
             logger.error('Failed to make Hubitat request: {}'.format(response.text))
@@ -54,6 +56,24 @@ class HubitatAPI:
     def get_night_charging_limit(self):
         limit = self.get_switch_attribute(self.night_charge_switch_id, attribute='level')
         return limit
+
+    def send_command(self, device_id, command):
+        url = self.COMMAND_URL.format(self.host, self.api_id, device_id, command, self.token)
+
+        logger.info('Sending command "{}" to Hubitat device ({})'.format(command, device_id))
+        response = requests.get(url, timeout=self.TIMEOUT)
+
+        if response.status_code != 200:
+            raise RuntimeError('Hubitat command "{}" failed with HTTP {}'.format(command, response.status_code))
+
+    def set_automation_on(self, on):
+        self.send_command(self.on_switch_id, 'on' if on else 'off')
+
+    def set_night_charging_on(self, on):
+        self.send_command(self.night_charge_switch_id, 'on' if on else 'off')
+
+    def set_night_charging_limit(self, limit):
+        self.send_command(self.night_charge_switch_id, 'setLevel/{}'.format(int(limit)))
 
     def set_info_message(self, msg, amps, grid):
         current_messages = self.get_switch_attribute(self.info_device_id, attribute='variable').split("\n")
@@ -84,7 +104,7 @@ class HubitatAPI:
         url = self.SET_VARIABLE_URL.format(self.host, self.api_id, self.info_device_id, message, self.token)
 
         logger.info('Sending info to Hubitat')
-        response = requests.get(url)
+        response = requests.get(url, timeout=self.TIMEOUT)
 
         if response.status_code != 200:
             logger.error('Failed to make Hubitat request: {}'.format(response.text))

@@ -1,3 +1,5 @@
 requests
 PyJWT
 Enphase_API
+Flask
+waitress

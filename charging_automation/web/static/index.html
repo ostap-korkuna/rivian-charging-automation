@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="theme-color" content="#0f1113">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <title>Solar Charging</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="/static/app.js" defer></script>
+</head>
+<body>
+<main>
+    <header>
+        <h1>Solar Charging</h1>
+        <span id="run-pill" class="pill">…</span>
+    </header>
+
+    <section class="card hero">
+        <img id="car-image" alt="My Rivian" hidden>
+        <svg id="car-fallback" viewBox="0 0 400 140" aria-hidden="true">
+            <path d="M20 100 L30 70 Q40 52 70 50 L120 46 L150 22 Q160 14 180 14 L300 14 Q318 14 326 24 L352 54 Q380 58 384 76 L386 100 Z"/>
+            <circle cx="95" cy="104" r="24"/><circle cx="305" cy="104" r="24"/>
+            <circle class="hub" cx="95" cy="104" r="11"/><circle class="hub" cx="305" cy="104" r="11"/>
+        </svg>
+        <div class="battery">
+            <div class="battery-head">
+                <span id="battery-level" class="big">--%</span>
+                <span id="vehicle-chips" class="chips"></span>
+            </div>
+            <div class="bar"><div id="battery-fill"></div><div id="limit-marker" hidden></div></div>
+            <div id="status-message" class="message">Waiting for first cycle…</div>
+        </div>
+    </section>
+
+    <section class="stats">
+        <div class="card stat"><span class="label">Charging</span><span id="stat-amps" class="value">--</span></div>
+        <div class="card stat"><span class="label" id="grid-label">Grid</span><span id="stat-grid" class="value">--</span></div>
+        <div class="card stat"><span class="label">Solar</span><span id="stat-solar" class="value">--</span></div>
+        <div class="card stat"><span class="label">Home</span><span id="stat-home" class="value">--</span></div>
+    </section>
+
+    <section class="card">
+        <div class="row">
+            <h2>Mode</h2>
+            <span id="settings-source" class="muted"></span>
+        </div>
+        <div id="mode-buttons" class="segmented" role="radiogroup">
+            <button data-mode="OFF" role="radio">Off</button>
+            <button data-mode="SOLAR_ONLY" role="radio">Solar only</button>
+            <button data-mode="DEFAULT" role="radio">Solar + night</button>
+        </div>
+        <div id="night-limit-row" class="slider-row">
+            <label for="night-limit">Night charge limit</label>
+            <input id="night-limit" type="range" min="10" max="100" step="5">
+            <span id="night-limit-value" class="slider-value">--%</span>
+        </div>
+        <div id="settings-error" class="error" hidden></div>
+    </section>
+
+    <section class="card">
+        <div class="row">
+            <div>
+                <div id="last-run" class="muted">Last run: --</div>
+                <div id="next-run" class="muted">Next run: --</div>
+            </div>
+            <button id="run-now" class="primary">Run now</button>
+        </div>
+        <div id="run-error" class="error" hidden></div>
+    </section>
+
+    <section class="card">
+        <h2>History</h2>
+        <ol id="history" class="history"></ol>
+    </section>
+</main>
+</body>
+</html>

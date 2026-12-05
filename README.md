@@ -92,8 +92,9 @@ Rivian now requires 2-factor authentication. Run `python RivianSessionInitOTP.py
 
 ### 3. [Optional] Create `hubitat-config.json`
 If using Hubitat to control your automation, copy `hubitat-config-example.json` to `hubitat-config.json` and update with
-your Hubitat configuration, otherwise skip this step (and comment out the corresponding code in
-`ChargingAutomation.py`). 
+your Hubitat configuration, otherwise skip this step. Without `hubitat-config.json`, the automation runs in SOLAR_ONLY
+mode with a 50% night limit. You can change these from the [Web UI](#web-ui), or by editing `data/settings.json`
+(`{"mode": "DEFAULT", "night_limit": 50}`; mode is `OFF`, `DEFAULT` or `SOLAR_ONLY`). The file is read every cycle.
 
 See [Hubitat Setup](#hubitat-setup) for details.
 
@@ -117,6 +118,31 @@ docker compose up -d
 
 ### 7. Set your EVSE to always-on
 Disable any smart features of your EVSE, so it's always feeding power to the car when plugged in.
+
+
+## Web UI
+
+The container serves a dashboard at `http://<server-ip>:8080`, where `<server-ip>` is the address of the machine running
+the container (e.g. your Raspberry Pi). It shows:
+- the vehicle status, the charging amps, and the latest grid, solar, and home readings
+- the automation mode and night charge limit
+- a **Run now** button to start a cycle immediately
+- a history of the last 100 cycles
+
+On a phone, use "Add to Home Screen" to open it like an app.
+
+Settings source:
+- **With `hubitat-config.json`**: Hubitat stays the source of truth. Changes in the Web UI turn the Hubitat virtual
+  switch and dimmer on or off, so both dashboards stay in sync.
+- **Without it**: settings are stored in `data/settings.json`.
+
+Configuration (environment variables in `docker-compose.yml`):
+- `WEB_UI_ENABLED`: defaults to `true`. Set to `false` to run only the automation, as before. Flask and waitress are
+  then not loaded, so they can be removed from `requirements.txt`.
+- `WEB_PASSWORD`: enables HTTP Basic auth (any username). Without it, anyone on your LAN can change the settings.
+  Basic auth over plain HTTP is not encrypted, so keep the UI on your LAN (or behind a VPN or HTTPS reverse proxy).
+- `WEB_PORT`: defaults to `8080`.
+- `DATA_DIR`: defaults to `data`. Mounted as a volume so history and settings survive container rebuilds.
 
 
 ## Hubitat Setup

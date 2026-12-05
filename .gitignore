@@ -4,3 +4,5 @@ charging_automation/configuration/
 charging_automation/config.json
 charging_automation/hubitat-config.json
 charging_automation/rivian-session.json
+charging_automation/data/
+data/

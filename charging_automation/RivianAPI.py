@@ -164,6 +164,32 @@ class RivianAPI:
     def get_battery_level(self):
         return self.battery_level
 
+    def get_vehicle_image_url(self):
+        request = {
+            "operationName": "getVehicleImages",
+            "variables": {"extension": "png", "resolution": "@2x", "versionForVehicle": "2"},
+            "query": "query getVehicleImages($extension: String, $resolution: String, $versionForVehicle: String) { getVehicleMobileImages(resolution: $resolution, extension: $extension, version: $versionForVehicle) { vehicleId url placement design } }"
+        }
+        headers = {
+            'a-sess': self.app_session_token,
+            'u-sess': self.user_session_token,
+            'csrf-token': self.csrf_token,
+            'apollographql-client-name': 'com.rivian.android.consumer'
+        }
+        response = requests.post(self.GATEWAY_URL, headers=headers, json=request, timeout=30)
+
+        if response.status_code != 200:
+            logger.error('Failed to load vehicle images: HTTP {}'.format(response.status_code))
+            return None
+
+        images = (response.json().get('data') or {}).get('getVehicleMobileImages') or []
+        images = [img for img in images if img.get('vehicleId') == self.vehicle_id and img.get('url')]
+        if not images:
+            return None
+        side_views = [img for img in images if img.get('placement') == 'side']
+        side_views.sort(key=lambda img: img.get('design') != 'dark')
+        return (side_views or images)[0]['url']
+
     def get_current_schedules(self):
         request = {
             "operationName": "GetChargingSchedule",
