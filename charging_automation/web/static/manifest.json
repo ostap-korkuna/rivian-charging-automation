@@ -1,6 +1,6 @@
 {
     "name": "Solar Charging",
-    "short_name": "Charging",
+    "short_name": "Charging Automation",
     "start_url": "../",
     "scope": "../",
     "display": "standalone",
