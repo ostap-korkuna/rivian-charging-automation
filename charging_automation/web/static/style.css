@@ -25,7 +25,7 @@ body {
 main {
     max-width: 640px;
     margin: 0 auto;
-    padding: max(16px, env(safe-area-inset-top)) 16px 32px;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 16px calc(env(safe-area-inset-bottom, 0px) + 24px);
     display: grid;
     gap: 12px;
 }
