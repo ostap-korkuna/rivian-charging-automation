@@ -4,12 +4,10 @@ import sys
 from datetime import datetime, timedelta
 from AutomationState import AutomationState
 from ChargingAutomation import run_charging_automation
-from HubitatAPI import HubitatAPI
-from Settings import HubitatSettings, LocalSettings
+from Settings import Settings
 
 logger = logging.getLogger(__name__)
 
-HUBITAT_CONFIG = 'hubitat-config.json'
 DATA_DIR = os.environ.get('DATA_DIR', 'data')
 WEB_UI_ENABLED = os.environ.get('WEB_UI_ENABLED', 'true').strip().lower() not in ('0', 'false', 'no', 'off')
 
@@ -29,14 +27,7 @@ def main():
 
     os.makedirs(DATA_DIR, exist_ok=True)
     state = AutomationState(os.path.join(DATA_DIR, 'state.json'))
-
-    if os.path.exists(HUBITAT_CONFIG):
-        hubitat = HubitatAPI(HUBITAT_CONFIG)
-        settings = HubitatSettings(hubitat)
-    else:
-        hubitat = None
-        settings = LocalSettings(os.path.join(DATA_DIR, 'settings.json'))
-    logger.info('Settings source: {}'.format(settings.source))
+    settings = Settings(os.path.join(DATA_DIR, 'settings.json'))
 
     if WEB_UI_ENABLED:
         # Imported lazily so Flask/waitress are only needed when the web UI is on
@@ -51,7 +42,7 @@ def main():
         state.start_cycle()
         error = None
         try:
-            run_charging_automation(hubitat, settings, state)
+            run_charging_automation(settings, state)
         except Exception as e:
             logger.error("An error occurred: %s", e)
             error = str(e)

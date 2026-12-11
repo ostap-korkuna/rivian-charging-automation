@@ -8,7 +8,6 @@ import threading
 from flask import Flask, Response, jsonify, request
 from waitress import serve
 
-from AutomationState import redact
 from Settings import AutomationMode, read_settings
 
 logger = logging.getLogger(__name__)
@@ -50,7 +49,7 @@ def create_app(settings, state, password=None):
             return jsonify(read_settings(settings))
         except Exception as e:
             logger.error('Failed to read settings: %s', e)
-            return jsonify(error='Failed to read settings: {}'.format(redact(str(e)))), 502
+            return jsonify(error='Failed to read settings: {}'.format(e)), 500
 
     @app.post('/api/settings')
     def update_settings():
@@ -75,7 +74,7 @@ def create_app(settings, state, password=None):
             return jsonify(read_settings(settings))
         except Exception as e:
             logger.error('Failed to update settings: %s', e)
-            return jsonify(error='Failed to update settings: {}'.format(redact(str(e)))), 502
+            return jsonify(error='Failed to update settings: {}'.format(e)), 500
 
     @app.post('/api/run')
     def run_now():

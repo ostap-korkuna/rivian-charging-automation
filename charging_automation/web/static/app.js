@@ -113,7 +113,7 @@ function renderStatus({ status, history }) {
 
     renderHistory(history);
 
-    // Pick up mode changes the automation saw (e.g. from the Hubitat dashboard)
+    // Pick up mode changes made elsewhere (another device or a manual edit of settings.json)
     if (status.last_run_finished !== lastFinished) {
         lastFinished = status.last_run_finished;
         loadSettings();
@@ -162,7 +162,6 @@ function renderSettings() {
     if (!sliderActive) $('night-limit').value = settings.night_limit;
     $('night-limit-value').textContent = `${$('night-limit').value}%`;
     $('night-limit-row').classList.toggle('disabled', settings.mode !== 'DEFAULT');
-    $('settings-source').textContent = settings.source === 'hubitat' ? 'Synced with Hubitat' : 'Stored locally';
 
     const marker = $('limit-marker');
     marker.hidden = settings.mode !== 'DEFAULT';

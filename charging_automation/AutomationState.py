@@ -3,7 +3,6 @@
 import json
 import logging
 import os
-import re
 import threading
 from collections import deque
 from datetime import datetime
@@ -16,11 +15,6 @@ HISTORY_FIELDS = ('mode', 'message', 'amps', 'grid_w', 'battery_level', 'error')
 
 def now_iso():
     return datetime.now().astimezone().isoformat(timespec='seconds')
-
-
-def redact(text):
-    # requests errors include the full URL, and Hubitat URLs carry the access token
-    return re.sub(r'(access_token=)[^&\s]+', r'\1***', text)
 
 
 class AutomationState:
@@ -93,7 +87,7 @@ class AutomationState:
             status = self._status
             status.update(running=False, last_run_finished=now_iso(),
                           next_run_at=next_run_at.astimezone().isoformat(timespec='seconds'),
-                          error=redact(error) if error else None)
+                          error=error)
             entry = {'time': status['last_run_finished']}
             entry.update({field: status[field] for field in HISTORY_FIELDS})
             self._history.append(entry)

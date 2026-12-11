@@ -12,38 +12,8 @@ class AutomationMode(Enum):
     SOLAR_ONLY = 2  # only using excess solar, not charging at night
 
 
-class HubitatSettings:
-    """Hubitat virtual devices are the source of truth; UI changes are pushed to them."""
-    source = 'hubitat'
-
-    def __init__(self, hubitat):
-        self.hubitat = hubitat
-
-    def get_mode(self):
-        if not self.hubitat.is_automation_on():
-            return AutomationMode.OFF
-        return AutomationMode.DEFAULT if self.hubitat.is_night_charging_on() else AutomationMode.SOLAR_ONLY
-
-    def get_night_limit(self):
-        return self.hubitat.get_night_charging_limit()
-
-    def update(self, mode=None, night_limit=None):
-        if night_limit is not None:
-            night_on = self.hubitat.is_night_charging_on()
-            # setLevel on a virtual dimmer also turns it on, so restore the switch afterwards
-            self.hubitat.set_night_charging_limit(night_limit)
-            if mode in (None, AutomationMode.OFF):
-                self.hubitat.set_night_charging_on(night_on)
-        if mode == AutomationMode.OFF:
-            self.hubitat.set_automation_on(False)
-        elif mode is not None:
-            self.hubitat.set_automation_on(True)
-            self.hubitat.set_night_charging_on(mode == AutomationMode.DEFAULT)
-
-
-class LocalSettings:
-    """Settings stored in a local JSON file (used when Hubitat is not configured)."""
-    source = 'local'
+class Settings:
+    """Settings stored in a local JSON file, editable from the web UI or by hand."""
     DEFAULTS = {'mode': AutomationMode.SOLAR_ONLY.name, 'night_limit': 50}
 
     def __init__(self, settings_file):
@@ -82,5 +52,4 @@ def read_settings(settings):
     return {
         'mode': settings.get_mode().name,
         'night_limit': settings.get_night_limit(),
-        'source': settings.source,
     }

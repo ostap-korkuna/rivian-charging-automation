@@ -40,15 +40,12 @@ def update_vehicle_image(rivian, state):
         logger.warning('Could not load vehicle image: %s', e)
 
 
-def run_charging_automation(hubitat, settings, state):
+def run_charging_automation(settings, state):
     logger.info('Running charging automation cycle...')
 
     def report(msg, amps, grid=None):
         state.update(message=msg, amps=amps, grid_w=None if grid is None else round(grid))
-        if hubitat:
-            hubitat.set_info_message(msg, amps, grid or 0)
 
-    logger.info('Reading settings ({})...'.format(settings.source))
     mode = settings.get_mode()
     state.update(mode=mode.name)
 
