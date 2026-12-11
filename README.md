@@ -8,6 +8,7 @@ dynamically adjusts the vehicle's charging speed (in Amps) to align with the ava
 Additionally, it can force charge to a certain level at night in case solar power alone is not enough for your daily
 needs. 
 
+<img src="https://github.com/user-attachments/assets/b8b6f975-7622-4f93-adc1-34ae48740125" height="500"> &nbsp;
 <img src="https://github.com/ostap-korkuna/rivian-charging-automation/assets/44854323/a0b3c539-b300-4fbf-b5b9-7a91d0d7f6ec" height="500"> &nbsp;
 <img src="https://github.com/ostap-korkuna/rivian-charging-automation/assets/44854323/96393ac8-1590-437d-bd9d-c5851d172b60" height="500">
 
