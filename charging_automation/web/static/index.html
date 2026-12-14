@@ -3,7 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-    <meta name="theme-color" content="#0f1113">
+    <meta name="theme-color" content="#0b0e11">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="Charging Automation">
@@ -33,8 +33,10 @@
                 <span id="battery-level" class="big">--%</span>
                 <span id="vehicle-chips" class="chips"></span>
             </div>
-            <div class="bar"><div id="battery-fill"></div><div id="limit-marker" hidden></div></div>
+            <div class="bar"><div id="battery-fill"></div><div id="limit-marker" hidden></div><div id="car-limit-marker" hidden></div></div>
+            <div class="bar-legend muted"><span class="swatch night"></span>Night limit<span class="swatch car"></span>Car maximum</div>
             <div id="status-message" class="message">Waiting for first cycle…</div>
+            <div id="solar-warning" class="error" hidden></div>
         </div>
     </section>
 
@@ -52,10 +54,30 @@
             <button data-mode="SOLAR_ONLY" role="radio">Solar only</button>
             <button data-mode="DEFAULT" role="radio">Solar + night</button>
         </div>
+        <div id="mode-explainer" class="muted"></div>
+        <div id="day-night-def" class="muted" hidden></div>
+        <div class="location-row">
+            <span id="location-status" class="muted"></span>
+            <button id="use-location" type="button">Use my location</button>
+        </div>
+        <div class="window-row">
+            <label class="muted">Night starts
+                <select id="night-start"></select>
+            </label>
+            <label class="muted">Day starts
+                <select id="night-end"></select>
+            </label>
+            <button id="save-window" type="button">Save times</button>
+        </div>
+        <button id="reset-overrides" class="tool" type="button" hidden>Reset to the config file</button>
         <div id="night-limit-row" class="slider-row">
             <label for="night-limit">Night charge limit</label>
             <input id="night-limit" type="range" min="10" max="100" step="5">
             <span id="night-limit-value" class="slider-value">--%</span>
+        </div>
+        <div class="car-limit muted">
+            <div>Car's own maximum (set in the car): <span id="car-limit-value">--%</span></div>
+            <div>Charging stops at whichever limit is lower.</div>
         </div>
         <div id="settings-error" class="error" hidden></div>
     </section>
@@ -72,7 +94,15 @@
     </section>
 
     <section class="card">
-        <h2>History</h2>
+        <div class="row">
+            <h2>History</h2>
+            <button id="export-logs">Export as Markdown</button>
+        </div>
+        <div class="history-tools">
+            <button id="history-errors" class="tool" aria-pressed="false">Errors only</button>
+            <button id="history-expand" class="tool">Expand all</button>
+            <button id="history-collapse" class="tool">Collapse all</button>
+        </div>
         <ol id="history" class="history"></ol>
     </section>
 </main>
