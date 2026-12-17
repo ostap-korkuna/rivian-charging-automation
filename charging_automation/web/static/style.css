@@ -264,7 +264,7 @@ input[type="range"] { width: 100%; accent-color: var(--solar); }
 #car-limit-value { color: var(--text); font-weight: 650; }
 #mode-explainer { margin-top: 12px; font-size: 13px; line-height: 1.5; }
 #day-night-def { margin-top: 6px; font-size: 13px; line-height: 1.5; }
-.location-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.window-status-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
 #location-status { font-size: 13px; line-height: 1.45; }
 #use-location { flex: none; padding: 8px 12px; font-size: 13px; }
 .window-row { display: flex; align-items: flex-end; gap: 10px; margin-top: 12px; flex-wrap: wrap; }

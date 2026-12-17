@@ -18,8 +18,6 @@ class Config:
         self.vehicle_image_wheels = None
         self.vehicle_image_paint = None
         self.vehicle_image_frame = None
-        self.latitude = None
-        self.longitude = None
 
         with open(self.config_file) as f:
             data = json.load(f)
@@ -43,9 +41,3 @@ class Config:
             self.vehicle_image_wheels = data.get('vehicle-image-wheels')
             self.vehicle_image_paint = data.get('vehicle-image-paint')
             self.vehicle_image_frame = data.get('vehicle-image-frame')
-            # Optional location. When both are set, the night window
-            # runs from local sunset to local sunrise instead of the
-            # fixed hours (see is_night_time in ChargingAutomation.py).
-            # Empty strings in a copied example config count as unset.
-            self.latitude = data.get('latitude') or None
-            self.longitude = data.get('longitude') or None

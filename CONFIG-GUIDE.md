@@ -13,8 +13,7 @@ that starts with REPLACE_WITH is a placeholder for you to fill in.
 | `enphase-token` | Long access token for the IQ Gateway | Printed by `Enphase-token.py` (setup sheet, step 3). Paste the whole token, it is long |
 | `enphase-gateway-sn` | Serial number of your IQ Gateway | Printed on the gateway label, and in the Enphase app under Menu, System, Site Details (may show as the Gateway or Envoy serial) |
 | `enphase-gateway-host` | Gateway address on the home network | Keep the `https://` and replace the placeholder with the gateway LAN IP, for example `https://192.168.1.50`. Find the IP in your router device list (look for the Envoy or Gateway) or in the Enphase app |
-| `night-time-start` / `night-time-end` | The fixed night window's opening and closing hours, 0 to 24 | Used only when latitude and longitude are NOT set; with coordinates, night runs from sunset to sunrise and these hours are ignored. The shipped defaults, start 19 and end 7, describe a day of 07:00 to 19:00, a rounded average day for the USA as a whole. A start of 24 means the window opens at midnight |
-| `latitude` / `longitude` | Optional. Where the car charges, decimal degrees (west longitude is negative) | Your home address in any maps app shows both. When both are set, night is the sun's own window: it opens at local sunset and closes at local sunrise, computed inside the app from the standard solar formulas, no external service, and the night-time hours above are ignored. Leave both empty to use the fixed window instead |
+| `night-time-start` / `night-time-end` | The night window's opening and closing hours, 0 to 24 | Night is the off-peak window, when grid electricity is cheapest and grid charging is allowed, so set these hours to match your utility's off-peak period. The shipped defaults, start 24 and end 7, make the window 00:00 to 07:00. A start of 24 means the window opens at midnight |
 | `vehicle-image-url` | Optional. One exact image URL for the dashboard to show | The escape hatch: set it only if nothing below can construct your picture. It wins over everything when set. Leave empty otherwise |
 | `vehicle-image-trim` | Optional override, R2 only. Your trim as the lowercase slug Rivian's visualizer uses | Normally leave empty: the picture is derived from your vehicle's own configuration record (next paragraph). Set the three code fields only if that derivation ever produces the wrong car. `performance` is verified; it is the trim part of a build code (a Performance build carries `BLD-PRF2` in its configuration string) |
 | `vehicle-image-wheels` | Optional override, R2 only. Your wheel code | The part after `WHL-` in a build code, for example `20AT` for the 20 inch Black Sand All-Terrain wheels |
@@ -36,8 +35,7 @@ The dashboard picture is chosen in this order: `vehicle-image-url` if set, then 
 | --- | --- |
 | `mode` | `SOLAR_ONLY` charges only from surplus solar. `DEFAULT` also charges at full speed at night up to `night_limit`. `OFF` pauses the automation. Changeable later from the dashboard |
 | `night_limit` | Night charging target in percent, only used by DEFAULT mode |
-| `latitude` / `longitude` | Optional. A location saved from the dashboard's "Use my location" button. When set, it wins over the config file's coordinates and night runs from sunset to sunrise for that place |
-| `night_start` / `night_end` | Optional. Manual night hours saved from the dashboard's time pickers. They win over the config file's hours, and apply only when no location is set anywhere. The dashboard's "Reset to the config file" clears all four of these fields |
+| `night_start` / `night_end` | Optional. Manual night hours saved from the dashboard's time pickers. They win over the config file's hours. The dashboard's "Reset to the config file" clears both of these fields |
 
 ## Safety notes
 

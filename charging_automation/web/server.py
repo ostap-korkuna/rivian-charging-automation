@@ -68,21 +68,10 @@ def create_app(settings, state, password=None):
             if isinstance(night_limit, bool) or not isinstance(night_limit, int) or not 1 <= night_limit <= 100:
                 return jsonify(error='night_limit must be an integer between 1 and 100'), 400
 
-        # Dashboard-set location and manual window hours. Each pair is
+        # Dashboard-set manual window hours. The pair is
         # all-or-nothing; an explicit null pair clears the saved value
         # and the config file takes over again.
         extra = {}
-        if 'latitude' in body or 'longitude' in body:
-            lat, lon = body.get('latitude'), body.get('longitude')
-            if (lat is None) != (lon is None):
-                return jsonify(error='latitude and longitude must be set together'), 400
-            if lat is not None:
-                for value, low, high, name in ((lat, -90, 90, 'latitude'),
-                                               (lon, -180, 180, 'longitude')):
-                    if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
-                        return jsonify(error='{} must be a number between {} and {}'.format(name, low, high)), 400
-            extra['latitude'] = lat
-            extra['longitude'] = lon
         if 'night_start' in body or 'night_end' in body:
             start, end = body.get('night_start'), body.get('night_end')
             if (start is None) != (end is None):

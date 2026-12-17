@@ -43,19 +43,14 @@ EV batteries), so there would be little benefit, but it would complicate the alg
 
 ### What "night" means
 
-Night is when grid charging is allowed, so its definition matters. The automation resolves it in this order:
-
-1. **If a location is set, night is the sun's own window: it opens at local sunset and closes at local sunrise.**
-   The sun times are computed inside the app from the standard NOAA solar formulas — no external service, no API
-   key. Set the location either in `config.json` (`latitude` / `longitude`) or from the dashboard with the
-   **Use my location** button, which saves the browser's location and wins over the config file.
-2. **With no location, the fixed `night-time-start` / `night-time-end` hours from `config.json` apply.** The
-   dashboard also offers Night starts / Day starts pickers that save manual hours the same way. The shipped
-   defaults (start 19, end 7) describe a day of 07:00 to 19:00 — a rounded average day for the USA as a whole, so
-   the out-of-box behavior is sane anywhere in the country.
+Night is the off-peak window: the hours when grid electricity is cheapest, which is when grid charging is
+allowed. It is defined by two clock hours, `night-time-start` and `night-time-end` in `config.json`, so set
+them to match your utility's off-peak period. The shipped defaults (start 24, end 7) make the window
+00:00 to 07:00. The dashboard also offers Night starts / Day starts pickers that save manual hours which win
+over the config file.
 
 The dashboard states the current definition in plain words under the mode buttons, for example
-*"Night: sunset (17:31) to sunrise (07:19). Day: the hours outside that window."*, computed live from the running
+*"Night: 00:00 to 07:00. Day: the hours outside that window."*, computed live from the running
 configuration, so what the page says is always what the car will do.
 
 ### Automation modes
@@ -97,7 +92,7 @@ an app. It shows:
   color. If the vehicle or Enphase data goes stale, the page says which source and for how long, instead of quietly
   showing old numbers.
 - The mode buttons with a plain-language explanation of what the selected mode will do, the day/night definition
-  described above, and the controls for it: **Use my location**, the manual **Night starts / Day starts** pickers,
+  described above, and the controls for it: the manual **Night starts / Day starts** pickers
   and the night-limit slider. Saving a control runs a cycle immediately, so the definition line updates within
   seconds.
 - A **Run now** button, and the last/next run times.
@@ -128,7 +123,7 @@ charging). R1 vehicles are unaffected; their `chargerStatus` wins whenever it is
 
 Copy `charging_automation/config-example.json` as `charging_automation/config.json` and fill in your values.
 **[CONFIG-GUIDE.md](CONFIG-GUIDE.md) explains every field in plain language** — what it is, where to find the
-value, and worked examples — including the optional location and vehicle-image fields. The short version:
+value, and worked examples — including the optional vehicle-image fields. The short version:
 
 ```json
 {
@@ -137,10 +132,8 @@ value, and worked examples — including the optional location and vehicle-image
     "enphase-token": "asdkjhsdkjhakdjh.aksdsakd.skdlksajdlksajd",
     "enphase-gateway-sn": "202403011234",
     "enphase-gateway-host": "https://192.168.1.123",
-    "night-time-start": 19,
-    "night-time-end": 7,
-    "latitude": "",
-    "longitude": ""
+    "night-time-start": 24,
+    "night-time-end": 7
 }
 ```
 
@@ -162,10 +155,9 @@ The automation starts in SOLAR_ONLY mode with a 50% night limit. Change these fr
 | --- | --- |
 | `mode` | `OFF`, `DEFAULT`, or `SOLAR_ONLY` |
 | `night_limit` | Night charging target in percent, only used by DEFAULT mode |
-| `latitude` / `longitude` | Optional. A location saved from the dashboard's **Use my location** button. Wins over the config file's coordinates |
-| `night_start` / `night_end` | Optional. Manual night hours saved from the dashboard's pickers. Apply only when no location is set anywhere |
+| `night_start` / `night_end` | Optional. Manual night hours saved from the dashboard's pickers. Win over the config file's hours |
 
-The dashboard's **Reset to the config file** clears the four optional fields.
+The dashboard's **Reset to the config file** clears both optional fields.
 
 ### 4. Test the script
 
@@ -201,8 +193,7 @@ Configuration (environment variables in `docker-compose.yml`):
   are then not loaded, so they can be removed from `requirements.txt`.
 - `WEB_PASSWORD`: enables HTTP Basic auth (any username). Without it, anyone on your LAN can change the settings.
   Basic auth over plain HTTP is not encrypted, so keep the UI on your LAN (or behind a VPN or an HTTPS reverse
-  proxy). Note the **Use my location** button needs a secure context: browsers only share location on HTTPS pages
-  (or localhost), so use your HTTPS address for that one tap.
+  proxy).
 - `WEB_PORT`: defaults to `8080`.
 - `WEB_BIND`: host address/port published by Docker, defaults to `8080`. Put it in a `.env` file next to
   `docker-compose.yml`, e.g. `WEB_BIND=127.0.0.1:8081` to use another port and only allow a local reverse proxy.
@@ -217,9 +208,8 @@ Configuration (environment variables in `docker-compose.yml`):
 
 ## Tests
 
-The night-window math (including the sunrise/sunset approximation, pinned against published sun times), the
-vehicle-image derivation, and the dashboard settings overrides are covered by unit tests that need only the
-standard library:
+The night-window hours, the vehicle-image derivation, and the dashboard settings overrides are covered by unit
+tests that need only the standard library:
 
 ```shell
 python3 -m unittest discover -s tests

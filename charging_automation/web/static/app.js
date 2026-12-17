@@ -267,16 +267,14 @@ function renderExplainer() {
         el.textContent = `Solar by day. At night, grid-charges up to ${settings.night_limit}%, or the car's maximum of ${Math.round(carLimit)}% if that is lower.`;
     }
     // Define the words the explainer uses. The status payload carries
-    // the live night window (when it opens, when it closes, and
-    // whether the close is sunrise), so this line always matches the
-    // running configuration instead of a fixed guess.
+    // the live night window (when it opens, when it closes), so this
+    // line always matches the running configuration instead of a
+    // fixed guess.
     const def = $('day-night-def');
     if (def) {
         const win = lastStatus?.night_window;
         if (win) {
-            const opens = win.opens_at_sunset ? `sunset (${win.opens})` : win.opens;
-            const closes = win.closes_at_sunrise ? `sunrise (${win.closes})` : win.closes;
-            def.textContent = `Night: ${opens} to ${closes}. Day: the hours outside that window.`;
+            def.textContent = `Night: ${win.opens} to ${win.closes}. Day: the hours outside that window.`;
             def.hidden = false;
         } else {
             def.hidden = true;
@@ -284,35 +282,26 @@ function renderExplainer() {
     }
 }
 
-// The day/night basis controls under the explainer: where the window
-// comes from right now (a saved location, the config file's location,
-// manual hours, or the config hours), the "Use my location" button,
-// and the manual hour pickers. A location, from either source, makes
-// the window sun-driven, so the pickers disable while one is in
-// effect; the manual hours govern only with no location anywhere.
+// The night window controls under the explainer: where the window
+// hours come from right now (manual hours saved from this page, or
+// the config file), and the hour pickers that set them. Night is the
+// off-peak window, so the pickers are how the window is matched to
+// the utility's cheapest hours.
 function renderDayNight() {
     if (!settings) return;
-    const status = $('location-status');
-    const win = lastStatus?.night_window;
-    const hasLocation = settings.latitude !== null && settings.latitude !== undefined;
-    const sunDriven = hasLocation || Boolean(win?.opens_at_sunset);
-    if (hasLocation) {
-        status.textContent = `Location: ${Number(settings.latitude).toFixed(3)}, ${Number(settings.longitude).toFixed(3)} (set from this page). Night follows the sun.`;
-    } else if (win?.opens_at_sunset) {
-        status.textContent = 'Location from the config file. Night follows the sun.';
-    } else if (settings.night_start !== null && settings.night_start !== undefined) {
-        status.textContent = 'No location set. Night uses the manual hours below.';
-    } else {
-        status.textContent = 'No location set. Night uses the config file hours.';
-    }
+    const status = $('window-status');
+    const hasManual = settings.night_start !== null && settings.night_start !== undefined;
+    status.textContent = hasManual
+        ? 'Night uses the manual hours below.'
+        : 'Night uses the config file hours.';
     const start = $('night-start');
     const end = $('night-end');
-    start.disabled = sunDriven;
-    end.disabled = sunDriven;
-    $('save-window').disabled = sunDriven;
-    if (document.activeElement !== start) start.value = String(settings.night_start ?? 19);
+    // When no manual hours are saved, the pickers show the shipped
+    // config defaults (start 24 = midnight, end 7). TUNABLE: keep
+    // these in step with config-example.json.
+    if (document.activeElement !== start) start.value = String(settings.night_start ?? 24);
     if (document.activeElement !== end) end.value = String(settings.night_end ?? 7);
-    $('reset-overrides').hidden = !(hasLocation || settings.night_start !== null && settings.night_start !== undefined);
+    $('reset-overrides').hidden = !hasManual;
 }
 
 function renderSettings() {
@@ -447,23 +436,11 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) { /* the next scheduled cycle picks it up */ }
     }
 
-    $('use-location').addEventListener('click', () => {
-        const status = $('location-status');
-        if (!navigator.geolocation) {
-            status.textContent = 'This browser cannot share a location. Set latitude and longitude in the config file instead.';
-            return;
-        }
-        status.textContent = 'Asking the browser for your location…';
-        navigator.geolocation.getCurrentPosition(
-            (pos) => saveBasis({ latitude: pos.coords.latitude, longitude: pos.coords.longitude }),
-            () => { status.textContent = 'Location was not shared. Nothing changed.'; },
-            { timeout: 10000 });
-    });
     $('save-window').addEventListener('click', () => {
         saveBasis({ night_start: Number(startSelect.value), night_end: Number(endSelect.value) });
     });
     $('reset-overrides').addEventListener('click', () => {
-        saveBasis({ latitude: null, longitude: null, night_start: null, night_end: null });
+        saveBasis({ night_start: null, night_end: null });
     });
 
     $('run-now').addEventListener('click', async () => {

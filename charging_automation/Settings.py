@@ -1,5 +1,5 @@
-# Automation settings: mode, night charging limit, and the values the
-# dashboard can set for the day/night window (location, manual hours)
+# Automation settings: mode, night charging limit, and the manual
+# night hours the dashboard can set for the off-peak window
 
 import json
 import os
@@ -24,10 +24,8 @@ class Settings:
         'mode': AutomationMode.SOLAR_ONLY.name,
         'night_limit': 50,
         # Optional dashboard-set values; None means "not set here, the
-        # config file decides". A set location makes the night window
-        # sun-driven; manual hours apply when no location is in effect.
-        'latitude': None,
-        'longitude': None,
+        # config file decides". The manual hours, when set, win over
+        # the config file's night-time-start / night-time-end.
         'night_start': None,
         'night_end': None,
     }
@@ -51,14 +49,6 @@ class Settings:
         with self._lock:
             return self._load()['night_limit']
 
-    def get_latitude(self):
-        with self._lock:
-            return self._load()['latitude']
-
-    def get_longitude(self):
-        with self._lock:
-            return self._load()['longitude']
-
     def get_night_start(self):
         with self._lock:
             return self._load()['night_start']
@@ -67,8 +57,8 @@ class Settings:
         with self._lock:
             return self._load()['night_end']
 
-    def update(self, mode=None, night_limit=None, latitude=_UNSET,
-               longitude=_UNSET, night_start=_UNSET, night_end=_UNSET):
+    def update(self, mode=None, night_limit=None, night_start=_UNSET,
+               night_end=_UNSET):
         with self._lock:
             data = self._load()
             if mode is not None:
@@ -78,9 +68,7 @@ class Settings:
             # The optional fields use the _UNSET sentinel: passing a
             # value sets it, passing None clears it, and not passing
             # it leaves the stored value alone.
-            for key, value in (('latitude', latitude),
-                               ('longitude', longitude),
-                               ('night_start', night_start),
+            for key, value in (('night_start', night_start),
                                ('night_end', night_end)):
                 if value is not _UNSET:
                     data[key] = value
@@ -94,8 +82,6 @@ def read_settings(settings):
     return {
         'mode': settings.get_mode().name,
         'night_limit': settings.get_night_limit(),
-        'latitude': settings.get_latitude(),
-        'longitude': settings.get_longitude(),
         'night_start': settings.get_night_start(),
         'night_end': settings.get_night_end(),
     }
