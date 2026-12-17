@@ -10,9 +10,50 @@ from Settings import AutomationMode
 logger = logging.getLogger(__name__)
 
 
-def is_night_time(config):
-    current_hour = datetime.now().hour
-    return current_hour < config.night_time_end or current_hour >= config.night_time_start
+def apply_dashboard_overrides(config, settings):
+    # Values saved from the dashboard win over the config file: they
+    # are the owner's most recent word, and the config object is built
+    # fresh each cycle, so writing them onto it here is the whole
+    # mechanism. Only the manual night hours can be overridden this
+    # way; everything else comes from the config file alone.
+    start = settings.get_night_start()
+    end = settings.get_night_end()
+    if start is not None and end is not None:
+        config.night_time_start = start
+        config.night_time_end = end
+
+
+def is_night_time(config, now=None):
+    # "Night" is the off-peak window: the hours when grid electricity
+    # is cheapest, which is when grid charging is allowed. It is a
+    # plain clock window, from night-time-start to night-time-end, so
+    # those hours are the values to change to match a utility's
+    # off-peak period. The window wraps past midnight: the morning
+    # side (before the end hour) is still the night that opened the
+    # evening before.
+    now = now or datetime.now().astimezone()
+    if now.tzinfo is None:
+        # A naive "now" is read as local wall-clock time, so callers
+        # (and tests) can pass datetime.now() without a timezone.
+        now = now.astimezone()
+    end = now.replace(hour=config.night_time_end % 24, minute=0,
+                      second=0, microsecond=0)
+    if now < end:
+        return True
+    # Evening side: at or after the start hour. A start of 24 (the
+    # shipped default, midnight) has no evening side; the window
+    # opens when the date rolls over.
+    return (config.night_time_start != 24
+            and now >= now.replace(hour=config.night_time_start % 24,
+                                   minute=0, second=0, microsecond=0))
+
+
+def night_window(config, now=None):
+    # The current night window as the dashboard states it, computed
+    # from the same hours is_night_time charges by, for example
+    # "Night: 00:00 to 07:00" for the shipped defaults.
+    return {'opens': '{:02d}:00'.format(config.night_time_start % 24),
+            'closes': '{:02d}:00'.format(config.night_time_end % 24)}
 
 
 def calculate_delta_amp(grid_consumption):
@@ -36,8 +77,18 @@ def update_vehicle_image(rivian, state):
         url = rivian.get_vehicle_image_url()
         if url:
             state.set_image_url(url)
+            return
     except Exception as e:
         logger.warning('Could not load vehicle image: %s', e)
+    # Fallback order for the dashboard picture (the first three steps are
+    # handled inside get_vehicle_image_url): a vehicle-image-url set in
+    # the config, then the R2 visualizer address built from the config's
+    # build codes, then the mobile image service, then this bundled
+    # file. The bundled file exists because the image service serves no
+    # R2 renders (verified 2026-12-12: it returns only the R1T). To swap
+    # the picture, replace web/static/vehicle-fallback.png and clear image_url in
+    # data/state.json so this runs again.
+    state.set_image_url('/static/vehicle-fallback.png')
 
 
 def run_charging_automation(settings, state):
@@ -58,11 +109,14 @@ def run_charging_automation(settings, state):
         return
 
     config = Config('config.json')
+    apply_dashboard_overrides(config, settings)
+    state.update(night_window=night_window(config))
     rivian = RivianAPI(config, 'rivian-session.json')
     state.update(
         plugged_in=rivian.is_charger_connected(),
         charging=rivian.is_charging(),
         battery_level=rivian.get_battery_level(),
+        vehicle_charge_limit=rivian.get_battery_limit(),
         vehicle_updated_at=now_iso())
     update_vehicle_image(rivian, state)
     enphase = EnphaseAPI('config.json')

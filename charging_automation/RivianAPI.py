@@ -8,6 +8,72 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
+# Rivian serves R2 renders from its "gold-iris" visualizer (the same
+# system the rivian.com/r2 pages use). The address is a pure function of
+# the build: trim slug, wheel code, paint code, and a frame number that
+# picks the view angle in a 360-degree spin, so any R2 owner's picture
+# can be constructed from their build codes with no per-car lookup.
+# Verified frames: 00001 quarter front, 00018 pure side profile,
+# 00037 quarter back. The older rivian.com/compimg pattern serves R1
+# renders only; no R2 address exists there, which is why this exists.
+R2_VISUALIZER_URL = ('https://media.rivian.com/image/upload/'
+                     'dpr_auto/f_auto/q_auto:good,f_auto,c_lfill/v4/'
+                     'gold-iris/visualizer/360/{trim}/{wheels}/{paint}/{frame}.png')
+R2_VISUALIZER_DEFAULT_FRAME = '00018'  # pure side profile
+
+
+def build_r2_visualizer_url(trim, wheels, paint, frame=None):
+    # The frame may be written in the config as a string ("00018") or a
+    # number (18); normalize it to the five digits the address uses.
+    if frame is None or frame == '':
+        frame = R2_VISUALIZER_DEFAULT_FRAME
+    else:
+        frame = '{:05d}'.format(int(frame))
+    return R2_VISUALIZER_URL.format(trim=trim, wheels=wheels, paint=paint, frame=frame)
+
+
+# The visualizer speaks in short codes; the configuration record Rivian
+# keeps for the linked vehicle (loaded by init_user_info) speaks in
+# option ids. The two vocabularies line up almost word for word:
+#   paint   EXP-CBL  -> EXP-CBL       (used verbatim)
+#   wheels  WHL-20AT -> 20AT          (the WHL- prefix is dropped)
+#   trim    BLD-PRF2 -> performance   (mapped below; the option name is
+#           the fallback for a trim the map does not know yet)
+R2_TRIM_SLUGS = {
+    'BLD-PRF2': 'performance',
+}
+
+
+def _trim_slug(option_id, option_name, model):
+    if option_id in R2_TRIM_SLUGS:
+        return R2_TRIM_SLUGS[option_id]
+    # Fallback: slugify the option name, dropping the model token
+    # ("R2 Performance" -> "performance"). A miss here is not fatal:
+    # the caller falls through to the mobile image service, and the
+    # config build codes override derivation entirely.
+    words = (option_name or '').replace(model or '', ' ').split()
+    slug = '-'.join(w.lower() for w in words if any(c.isalnum() for c in w))
+    return slug or None
+
+
+def derive_r2_visualizer_codes(model, configuration):
+    # Turn the linked vehicle's own configuration record into the
+    # (trim, wheels, paint) codes build_r2_visualizer_url expects, or
+    # return None when the record cannot produce a complete address.
+    # The visualizer serves R2 renders only, so other models get None
+    # and keep using the mobile image service.
+    if model != 'R2' or not configuration:
+        return None
+    trim = _trim_slug(configuration.get('trim_id'),
+                      configuration.get('trim_name'), model)
+    wheels = configuration.get('wheel_id') or ''
+    if wheels.startswith('WHL-'):
+        wheels = wheels[len('WHL-'):]
+    paint = configuration.get('paint_id') or ''
+    if not trim or not wheels or not paint:
+        return None
+    return trim, wheels, paint
+
 
 class RivianAPI:
     GATEWAY_URL = 'https://rivian.com/api/gql/gateway/graphql'
@@ -22,8 +88,11 @@ class RivianAPI:
         self.user_session_token = None
         self.csrf_token = None
         self.vehicle_id = None
+        self.vehicle_model = None
+        self.vehicle_configuration = None
         self.charging_status = None
         self.battery_level = None
+        self.battery_limit = None
         self.login()
         self.init_vehicle_info()
 
@@ -80,7 +149,7 @@ class RivianAPI:
         request = {
             "operationName": "getUserInfo",
             "variables": {},
-            "query": "query getUserInfo { currentUser { __typename id firstName lastName email address { __typename country } vehicles { __typename id name owner roles vin vas { __typename vasVehicleId vehiclePublicKey } vehicle { __typename model mobileConfiguration { __typename trimOption { __typename optionId optionName } exteriorColorOption { __typename optionId optionName } interiorColorOption { __typename optionId optionName } } vehicleState { __typename supportedFeatures { __typename name status } } otaEarlyAccessStatus } settings { __typename name { __typename value } } } enrolledPhones { __typename vas { __typename vasPhoneId publicKey } enrolled { __typename deviceType deviceName vehicleId identityId shortName } } pendingInvites { __typename id invitedByFirstName role status vehicleId vehicleModel email } } }"
+            "query": "query getUserInfo { currentUser { __typename id firstName lastName email address { __typename country } vehicles { __typename id name owner roles vin vas { __typename vasVehicleId vehiclePublicKey } vehicle { __typename model mobileConfiguration { __typename trimOption { __typename optionId optionName } exteriorColorOption { __typename optionId optionName } interiorColorOption { __typename optionId optionName } wheelOption { __typename optionId optionName } } vehicleState { __typename supportedFeatures { __typename name status } } otaEarlyAccessStatus } settings { __typename name { __typename value } } } enrolledPhones { __typename vas { __typename vasPhoneId publicKey } enrolled { __typename deviceType deviceName vehicleId identityId shortName } } pendingInvites { __typename id invitedByFirstName role status vehicleId vehicleModel email } } }"
         }
 
         headers = {
@@ -95,7 +164,25 @@ class RivianAPI:
         if response.status_code != 200:
             return False
         data = response.json()
-        self.vehicle_id = data['data']['currentUser']['vehicles'][0]['id']
+        vehicle = data['data']['currentUser']['vehicles'][0]
+        self.vehicle_id = vehicle['id']
+        # Keep the linked vehicle's own build record alongside its id:
+        # the dashboard picture is derived from it (see
+        # derive_r2_visualizer_codes), so no owner has to hand-copy
+        # build codes into the config file.
+        vehicle_data = vehicle.get('vehicle') or {}
+        self.vehicle_model = vehicle_data.get('model')
+        mobile = vehicle_data.get('mobileConfiguration') or {}
+
+        def option(key, field):
+            return (mobile.get(key) or {}).get(field)
+
+        self.vehicle_configuration = {
+            'trim_id': option('trimOption', 'optionId'),
+            'trim_name': option('trimOption', 'optionName'),
+            'wheel_id': option('wheelOption', 'optionId'),
+            'paint_id': option('exteriorColorOption', 'optionId'),
+        }
         logger.info('Rivian user data loaded')
         return True
 
@@ -122,13 +209,44 @@ class RivianAPI:
             return
 
         data = response.json()
+        state = data['data']['vehicleState']
 
-        if data['data']['vehicleState']['chargerStatus'] == None:
-            logger.info('Rivian vehicle data missing — might be in service mode')
-            return
+        def field_value(name):
+            # Any single field may come back null. The R2 leaves
+            # chargerStatus and powerState empty as a matter of course,
+            # so read each field on its own instead of bailing out.
+            entry = state.get(name)
+            return None if entry is None else entry.get('value')
 
-        self.charging_status = data['data']['vehicleState']['chargerStatus']['value']
-        self.battery_level = data['data']['vehicleState']['batteryLevel']['value']
+        self.battery_level = field_value('batteryLevel')
+        # The car's own charge limit (the maximum set in the car/app).
+        # The dashboard shows it next to the automation's night limit so
+        # the two caps are never confused; charging stops at the lower.
+        self.battery_limit = field_value('batteryLimit')
+
+        # CHANGE (R2 support, added 2026-12-12): the R1 reports plug
+        # state in chargerStatus; the R2 never populates that field and
+        # reports through chargerState instead. Measured on the R2:
+        #   unplugged         -> chargerState 'charging_ready'
+        #   plugged, waiting  -> chargerState 'charging_scheduled'
+        #   plugged, charging -> chargerState 'charging_active'
+        # When chargerStatus exists (R1) it wins and behavior is the
+        # stock behavior. If Rivian renames values later, this mapping
+        # is the only place that needs editing.
+        status = field_value('chargerStatus')
+        if status is not None:
+            self.charging_status = status
+        else:
+            charger_state = field_value('chargerState')
+            if charger_state == 'charging_active':
+                self.charging_status = 'chrgr_sts_connected_charging'
+            elif charger_state in ('charging_scheduled', 'charging_complete'):
+                self.charging_status = 'chrgr_sts_connected_no_chrg'
+            else:
+                self.charging_status = 'chrgr_sts_not_connected'
+            logger.info('chargerStatus empty; chargerState fallback: {} -> {}'.format(
+                charger_state, self.charging_status))
+
         logger.info('Rivian vehicle data loaded')
 
     def login(self):
@@ -164,7 +282,41 @@ class RivianAPI:
     def get_battery_level(self):
         return self.battery_level
 
+    def get_battery_limit(self):
+        return self.battery_limit
+
     def get_vehicle_image_url(self):
+        # Where the dashboard picture comes from, in order:
+        # 1. An explicit image URL in the config (vehicle-image-url)
+        #    wins over everything; it is the escape hatch for any build
+        #    the rules below cannot construct.
+        # 2. The R2 visualizer, constructed from build codes the owner
+        #    put in the config (vehicle-image-trim / -wheels / -paint,
+        #    plus an optional -frame). An explicit setting always beats
+        #    the automatic derivation below.
+        # 3. The R2 visualizer, derived from the linked vehicle's own
+        #    configuration record. This is the normal path for an R2:
+        #    the picture follows the car on the account, and a new
+        #    owner sets nothing at all. The mobile image service below
+        #    predates the R2 and returns R1 renders for it.
+        # 4. The mobile image service, which is correct for the R1, and
+        #    the fallback when an R2 record is incomplete.
+        override = getattr(self.config, 'vehicle_image_url', None)
+        if override:
+            return override
+        trim = getattr(self.config, 'vehicle_image_trim', None)
+        wheels = getattr(self.config, 'vehicle_image_wheels', None)
+        paint = getattr(self.config, 'vehicle_image_paint', None)
+        if trim and wheels and paint:
+            return build_r2_visualizer_url(
+                trim, wheels, paint,
+                getattr(self.config, 'vehicle_image_frame', None))
+        derived = derive_r2_visualizer_codes(self.vehicle_model,
+                                             self.vehicle_configuration)
+        if derived:
+            return build_r2_visualizer_url(
+                derived[0], derived[1], derived[2],
+                getattr(self.config, 'vehicle_image_frame', None))
         request = {
             "operationName": "getVehicleImages",
             "variables": {"extension": "png", "resolution": "@2x", "versionForVehicle": "2"},

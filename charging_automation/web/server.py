@@ -68,9 +68,26 @@ def create_app(settings, state, password=None):
             if isinstance(night_limit, bool) or not isinstance(night_limit, int) or not 1 <= night_limit <= 100:
                 return jsonify(error='night_limit must be an integer between 1 and 100'), 400
 
+        # Dashboard-set manual window hours. The pair is
+        # all-or-nothing; an explicit null pair clears the saved value
+        # and the config file takes over again.
+        extra = {}
+        if 'night_start' in body or 'night_end' in body:
+            start, end = body.get('night_start'), body.get('night_end')
+            if (start is None) != (end is None):
+                return jsonify(error='night_start and night_end must be set together'), 400
+            if start is not None:
+                if isinstance(start, bool) or not isinstance(start, int) or not 12 <= start <= 24:
+                    return jsonify(error='night_start must be an integer between 12 and 24'), 400
+                if isinstance(end, bool) or not isinstance(end, int) or not 0 <= end <= 12:
+                    return jsonify(error='night_end must be an integer between 0 and 12'), 400
+            extra['night_start'] = start
+            extra['night_end'] = end
+
         try:
-            settings.update(mode=mode, night_limit=night_limit)
-            logger.info('Settings updated from web UI: mode=%s night_limit=%s', mode, night_limit)
+            settings.update(mode=mode, night_limit=night_limit, **extra)
+            logger.info('Settings updated from web UI: mode=%s night_limit=%s extra=%s',
+                        mode, night_limit, sorted(extra))
             return jsonify(read_settings(settings))
         except Exception as e:
             logger.error('Failed to update settings: %s', e)
