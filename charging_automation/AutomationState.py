@@ -9,7 +9,10 @@ from datetime import datetime
 
 logger = logging.getLogger(__name__)
 
-HISTORY_SIZE = 100
+# Two days of cycles at the 10-minute cadence, so the dashboard's
+# Markdown export covers a full weekend instead of the last few hours.
+# CHANGE-ME: raise or lower to taste; the page groups by date either way.
+HISTORY_SIZE = 288
 HISTORY_FIELDS = ('mode', 'message', 'amps', 'grid_w', 'battery_level', 'error')
 
 
@@ -36,10 +39,12 @@ class AutomationState:
             'plugged_in': None,
             'charging': None,
             'battery_level': None,
+            'vehicle_charge_limit': None,
             'vehicle_updated_at': None,
             'solar': None,
             'solar_updated_at': None,
             'image_url': None,
+            'night_window': None,
         }
         self._load()
 
